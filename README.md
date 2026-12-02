@@ -1,16 +1,16 @@
 # EmotionAI Pro · v4.3.1
 
-<p align="center">让 AI 角色拥有会成长的好感度、长期记忆与实时心情</p>
+<p align="center">面向 AstrBot 的情感与关系插件，让角色态度随相处自然变化</p>
 
 <p align="center">
   <a href="https://github.com/foorgange/astrbot-plugin-emotionai_pro/releases">
-    <img src="https://img.shields.io/badge/Latest_Version-v4.3.1-blue?style=for-the-badge&color=76bad9" alt="Latest Version">
+    <img src="https://img.shields.io/badge/Latest_Version-v4.3.1-blue?style=for-the-badge&color=76bad9" alt="Latest Version: v4.3.1">
   </a>
   <a href="https://github.com/AstrBotDevs/AstrBot">
-    <img src="https://img.shields.io/badge/AstrBot-Plugin-ff69b4?style=for-the-badge" alt="AstrBot">
+    <img src="https://img.shields.io/badge/AstrBot-Plugin-ff69b4?style=for-the-badge" alt="AstrBot Plugin">
   </a>
   <a href="https://github.com/foorgange/astrbot-plugin-emotionai_pro">
-    <img src="https://img.shields.io/badge/Plugin-EmotionAI_Pro-blueviolet?style=for-the-badge" alt="EmotionAI Pro Plugin">
+    <img src="https://img.shields.io/badge/Plugin-EmotionAI_Pro-blueviolet?style=for-the-badge" alt="EmotionAI Pro">
   </a>
   <img src="https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge" alt="Python 3.12+">
   <a href="LICENSE">
@@ -22,14 +22,22 @@
   <img src="pic/preview.png" width="760" alt="EmotionAI Pro：好感度驱动的记忆、态度与心情系统">
 </p>
 
+<p align="center">
+  <a href="#quick-start">快速开始</a> ·
+  <a href="#commands">使用命令</a> ·
+  <a href="#config">配置说明</a> ·
+  <a href="#changelog">更新日志</a>
+</p>
+
 ---
 
 ## 简介
 
-**EmotionAI Pro** 是一个面向 [AstrBot](https://github.com/AstrBotDevs/AstrBot) 的情感与关系插件。它不改变 bot 的人设，而是在对话前后维护好感度、亲密度、情绪和关系阶段，让角色对同一个人的态度随相处自然变化。
+**EmotionAI Pro** 是一个面向 [AstrBot](https://github.com/AstrBotDevs/AstrBot) 的情感与关系插件。它在对话前后维护好感度、亲密度、情绪和关系阶段，让角色对同一个人的态度随相处自然变化。
 
-适合群聊互动、私聊陪伴、角色扮演与剧情养成：高好感时更愿意记住细节，好感降低时更冷淡、更有边界感。插件不接管 `system_prompt`，也不改写 AstrBot 会话历史；所有状态都保存在插件自己的本地 JSON 文件中。
+适合群聊互动、私聊陪伴、角色扮演与剧情养成：高好感时更愿意记住细节，好感降低时更冷淡、更有边界感。插件不接管 `system_prompt`，也不改写 AstrBot 会话历史；用户状态、长期记忆和全局心情都保存在插件自己的本地 JSON 文件中。
 
+> [!NOTE]
 > 情感状态是「数值 + 提示词」的模拟，不是真实意识。辅助 LLM 不可用时会走本地兜底，不阻塞主回复。
 
 ## 核心亮点
@@ -43,7 +51,9 @@
 | **实时心情** | 全 bot 共享心情，随对话变化并随时间平复 |
 | **稳定与隐私** | 后台分析、原子写入、损坏修复、本地存储与隐私级别 |
 
-## 安装与部署
+<a id="quick-start"></a>
+
+## 快速开始
 
 ### 环境要求
 
@@ -76,21 +86,9 @@
 | `mood_influence_strength` | 默认 `0.7`，想更明显可调到 `0.85~1.0` |
 | `enable_memory_recall` | 关闭后只注入关系统计，不注入具体记忆 |
 
-### 数据与备份
+<a id="commands"></a>
 
-```text
-data/plugin_data/astrbot_plugin_emotionai_pro/emotionai_pro/
-├── user_emotion_data.json   # 用户状态
-├── long_term_memory.json    # 长期记忆
-├── global_mood.json         # 全局心情
-└── backups/                 # 管理员手动备份
-```
-
-- 每次保存会先更新 `.bak` 和校验和，再原子替换主文件。
-- 管理员可发送 `备份数据` 创建手动快照；当前没有定时全量备份。
-- 使用辅助 LLM 时，对话片段会发送到 AstrBot 配置的对应 provider，请按隐私要求选择模型。
-
-## 使用指南
+## 使用命令
 
 > 私聊直接发送命令名或 `/命令名`；群聊可发送 `/命令名`，或先 @ 机器人再发送命令名。方括号参数可选，尖括号参数必填。
 
@@ -122,7 +120,11 @@ data/plugin_data/astrbot_plugin_emotionai_pro/emotionai_pro/
 | `修复互动统计` | 修正正负互动统计 |
 | `调试事件` / `调试记忆` | 输出排障信息 |
 
+<a id="config"></a>
+
 ## 配置说明
+
+常用配置：
 
 | 配置键 | 说明 | 默认值 |
 |---|---|---|
@@ -133,13 +135,19 @@ data/plugin_data/astrbot_plugin_emotionai_pro/emotionai_pro/
 | `secondary_llm_fallback_providers` | 有序退避模型链 | `[]` |
 | `enable_smart_update` | 四维智能更新 | `true` |
 | `force_update_interval` | 强制更新间隔（对话次数） | `5` |
-| `emotional_significance_threshold` | 长期记忆基础阈值 | `5` |
 | `enable_memory_recall` | 注入具体记忆片段 | `true` |
-| `memory_recall_max_items` | 单轮最多召回条数 | `6` |
-| `mood_memory_bias` | 心情一致记忆召回 | `true` |
 | `mood_influence_strength` | 心情影响强度（0~1） | `0.7` |
 | `global_privacy_level` | 全局隐私级别（0~2） | `1` |
 | `session_based` | 按会话隔离情感 | `false` |
+
+<details>
+<summary>展开完整配置与动态权重</summary>
+
+| 配置键 | 说明 | 默认值 |
+|---|---|---|
+| `emotional_significance_threshold` | 长期记忆基础阈值 | `5` |
+| `memory_recall_max_items` | 单轮最多召回条数 | `6` |
+| `mood_memory_bias` | 心情一致记忆召回 | `true` |
 
 ### 动态权重与过渡保护
 
@@ -151,6 +159,24 @@ data/plugin_data/astrbot_plugin_emotionai_pro/emotionai_pro/
 | 共生期 | 50% | 50% | 95 | 10 分 | ×1.0 |
 
 上升阈值高于下降阈值，形成防抖动的滞后带；过渡期间保留保护分，并通过亲密度增益让进阶更平滑。
+
+</details>
+
+## 数据与备份
+
+```text
+data/plugin_data/astrbot_plugin_emotionai_pro/emotionai_pro/
+├── user_emotion_data.json   # 用户状态
+├── long_term_memory.json    # 长期记忆
+├── global_mood.json         # 全局心情
+└── backups/                 # 管理员手动备份
+```
+
+- 每次保存会先更新 `.bak` 和校验和，再原子替换主文件。
+- 管理员可发送 `备份数据` 创建手动快照；当前没有定时全量备份。
+- 使用辅助 LLM 时，对话片段会发送到 AstrBot 配置的对应 provider，请按隐私要求选择模型。
+
+<a id="changelog"></a>
 
 ## 更新日志
 
@@ -196,6 +222,10 @@ data/plugin_data/astrbot_plugin_emotionai_pro/emotionai_pro/
 - [EmotionAI](https://github.com/tengtian3/astrbot-plugin-emotionai) 与 [FavourPro](https://github.com/Catfish872/astrbot_plugin_favourpro)：项目思路来源。
 - [AstrBot](https://github.com/AstrBotDevs/AstrBot)：插件运行框架。
 - 所有提交 issue、反馈问题和参与验证的社区用户。
+
+## 许可证
+
+[MIT](LICENSE)
 
 <div align="center">
 
