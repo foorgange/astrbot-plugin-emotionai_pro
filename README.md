@@ -195,3 +195,12 @@ data/plugin_data/astrbot_plugin_emotionai_pro/emotionai_pro/
 - [EmotionAI](https://github.com/tengtian3/astrbot-plugin-emotionai) 与 [FavourPro](https://github.com/Catfish872/astrbot_plugin_favourpro)：项目思路来源。
 - [AstrBot](https://github.com/AstrBotDevs/AstrBot)：插件运行框架。
 - 所有提交 issue、反馈问题和参与验证的社区用户。
+
+<div align="center">
+
+_Companionship and capability should never be at odds. What we aim to create is a robot that can understand emotions, provide genuine companionship, and reliably accomplish tasks._
+
+_私は、高性能ですから!_
+
+<img src="pic/companionship.gif" width="100" alt="Companionship and capability"/>
+</div>
