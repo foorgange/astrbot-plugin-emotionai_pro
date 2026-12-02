@@ -7,7 +7,7 @@ import re
 from astrbot.api import logger
 
 from .constants import EmotionConstants, TimeConstants
-from .stage_names import get_stage_name, normalize_stage_name
+from .stage_names import STAGE_KEYS, get_stage_name, normalize_stage_name, stage_key_from_name
 from .description_diversity import (
     RECENT_DESCRIPTION_LIMIT,
     push_recent,
@@ -500,8 +500,13 @@ class EnhancedEmotionalState:
            于是用户改名后旧存档立即跟随新名，**不会**被判无效而重置。
         ② 仍非法的才按 favor 修复，且修复目标用当前生效名
            （负向三档同理），不再写死「初识期」。
+
+        v4.3.0：存档改存 key 后，`from_dict` 直接用 key 还原显示名，正常
+        路径不会再走到这里；本方法只兜底旧存档（无 `relationship_stage_key`）
+        与内存里被外部改坏的值。
         """
-        normalized = normalize_stage_name(self.relationship_stage)
+        original_stage = self.relationship_stage
+        normalized = normalize_stage_name(original_stage)
         if normalized is None:
             # 尝试修复无效的阶段
             if self.favor < 0:
@@ -513,11 +518,15 @@ class EnhancedEmotionalState:
                     self.relationship_stage = get_stage_name("HOSTILITY")
             else:
                 self.relationship_stage = get_stage_name("INITIAL")
-            logger.warning(f"修复无效的关系阶段: {self.relationship_stage}")
-        elif normalized != self.relationship_stage:
+            # 打印原始脏值，而不是修复后的目标值——否则日志会把人带偏
+            # （存档里是「乐乐」，日志却写「唐小菲」，看起来像唐小菲非法）。
+            logger.warning(
+                f"修复无效的关系阶段: {original_stage} → {self.relationship_stage}"
+            )
+        elif normalized != original_stage:
             # 旧默认名 → 当前生效名（用户改过阶段名）
             logger.info(
-                f"关系阶段名同步为新名称: {self.relationship_stage} → {normalized}"
+                f"关系阶段名同步为新名称: {original_stage} → {normalized}"
             )
             self.relationship_stage = normalized
     
@@ -541,6 +550,9 @@ class EnhancedEmotionalState:
             'stats': asdict(self.stats),
             'descriptions': asdict(self.descriptions),
             'relationship_stage': self.relationship_stage,
+            # v4.3.0：阶段 key 才是真源，显示名只留作旧版本回滚时的兜底。
+            # 只存显示名会在用户二次改名后失效（见 _validate_relationship_stage）。
+            'relationship_stage_key': stage_key_from_name(self.relationship_stage),
             'stage_composite_score': self.stage_composite_score,
             'stage_progress': self.stage_progress,
             'force_update_counter': self.force_update_counter,
@@ -572,12 +584,22 @@ class EnhancedEmotionalState:
           · storage.get_all_user_states：跳过该条并记日志；
           · managers.get_user_state：极端情况下才退默认态。
         """
+        # v4.3.0：优先用阶段 key 还原，显示名只作旧存档兜底。
+        # 存显示名有两个实际问题：① 用户二次改名后旧自定义名无法识别，
+        # 只能按 favor 重定阶段；② 每次加载都要归一化并逐条打日志，而启动
+        # 预热会把全部存档重复解析 6 次，同步日志写入会卡住事件循环。
+        stage_key = data.get('relationship_stage_key')
+        if isinstance(stage_key, str) and stage_key in STAGE_KEYS:
+            stage_name = get_stage_name(stage_key)
+        else:
+            stage_name = data.get('relationship_stage', get_stage_name('INITIAL'))
+
         # 提取基础字段
         base_data = {
             'user_key': data.get('user_key', ''),
             'favor': data.get('favor', 0),
             'intimacy': data.get('intimacy', 0),
-            'relationship_stage': data.get('relationship_stage', get_stage_name('INITIAL')),
+            'relationship_stage': stage_name,
             'stage_composite_score': data.get('stage_composite_score', 0.0),
             'stage_progress': data.get('stage_progress', 0.0),
             'force_update_counter': data.get('force_update_counter', 0),

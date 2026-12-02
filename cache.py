@@ -214,6 +214,10 @@ class ShardedTTLCache:
 
         # 哈希降级提示只打一次（见 _warn_hash_fallback）
         self._hash_fallback_warned = False
+
+        # 监控只比较相邻两个周期的增量；累计命中率低不代表本周期异常。
+        self._last_monitor_access_count = 0
+        self._last_monitor_hit_count = 0
         
         # 定期清理任务
         self.cleanup_task: Optional[asyncio.Task] = None
@@ -406,33 +410,42 @@ class ShardedTTLCache:
         
         self.cleanup_task = asyncio.create_task(cleanup_loop())
     
+    async def _monitor_once(self):
+        """按本周期新增访问报告命中率，并检查内存使用率。"""
+        stats = await self.get_stats()
+        access_count = int(stats.get('access_count', 0) or 0)
+        hit_count = int(stats.get('hit_count', 0) or 0)
+        period_access = access_count - self._last_monitor_access_count
+        period_hits = hit_count - self._last_monitor_hit_count
+        self._last_monitor_access_count = access_count
+        self._last_monitor_hit_count = hit_count
+
+        # 小样本不告警：本周期 0/4、1/7 这类命中率没有统计意义；
+        # 没有新增访问时连 DEBUG 也不打，避免低流量时重复同一份累计数据。
+        if period_access:
+            period_hit_rate = period_hits / period_access * 100
+            if period_access >= MIN_HIT_RATE_SAMPLE and period_hit_rate < 30:
+                logger.warning(
+                    "缓存警告: 本周期命中率偏低 "
+                    f"({period_hit_rate:.1f}%, {period_hits}/{period_access})"
+                )
+            else:
+                logger.debug(
+                    "缓存统计: 本周期 "
+                    f"命中率 {period_hit_rate:.1f}% "
+                    f"({period_hits}/{period_access})"
+                )
+
+        if stats['memory_usage']['usage_percent'] > 80:
+            logger.warning(f"缓存警告: 内存使用率高 ({stats['memory_usage']['usage_percent']:.1f}%)")
+
     def _start_monitor_task(self):
         """启动监控任务"""
         async def monitor_loop():
             while True:
                 try:
                     await asyncio.sleep(TimeConstants.ONE_MINUTE * 15)  # 15分钟报告一次
-                    stats = await self.get_stats()
-                    access_count = int(stats.get('access_count', 0) or 0)
-                    hit_count = int(stats.get('hit_count', 0) or 0)
-
-                    # 小样本不告警：重启后前几次访问、或低流量时段
-                    # 0/4、1/7 这类命中率没有统计意义。
-                    if access_count >= MIN_HIT_RATE_SAMPLE and stats['hit_rate'] < 30:
-                        logger.warning(
-                            "缓存警告: 命中率偏低 "
-                            f"({stats['hit_rate']:.1f}%, {hit_count}/{access_count})"
-                        )
-                    elif access_count:
-                        logger.debug(
-                            "缓存统计: "
-                            f"命中率 {stats['hit_rate']:.1f}% "
-                            f"({hit_count}/{access_count})"
-                        )
-
-                    if stats['memory_usage']['usage_percent'] > 80:
-                        logger.warning(f"缓存警告: 内存使用率高 ({stats['memory_usage']['usage_percent']:.1f}%)")
-                    
+                    await self._monitor_once()
                 except asyncio.CancelledError:
                     break
                 except Exception as e:

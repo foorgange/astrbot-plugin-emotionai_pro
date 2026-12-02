@@ -18,7 +18,7 @@ import hashlib
 import os
 import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import tests.astrbot_stub  # noqa: F401
@@ -166,6 +166,84 @@ class TestWarningIsNotSpammy(_CacheCase):
                 for i in range(10):
                     c._get_shard(f"k{i}")
             self.assertEqual(fake_logger.warning.call_count, 0)
+
+        self._with_cache(body)
+
+
+class TestPeriodicHitRateMonitor(_CacheCase):
+    """命中率监控只看本周期增量，不重复报告历史累计值。"""
+
+    @staticmethod
+    def _stats(access_count, hit_count):
+        return {
+            "access_count": access_count,
+            "hit_count": hit_count,
+            "memory_usage": {"usage_percent": 0},
+        }
+
+    def test_no_new_access_is_silent_after_low_hit_rate_period(self):
+        """线上回归：61/323 不再变化时，不能每 15 分钟重复告警。"""
+
+        async def body(c):
+            c.get_stats = AsyncMock(return_value=self._stats(323, 61))
+            with patch.object(cache_mod, "logger") as fake_logger:
+                await c._monitor_once()
+                self.assertEqual(fake_logger.warning.call_count, 1)
+
+                fake_logger.reset_mock()
+                await c._monitor_once()
+                await c._monitor_once()
+                self.assertEqual(fake_logger.warning.call_count, 0)
+                self.assertEqual(fake_logger.debug.call_count, 0)
+
+        self._with_cache(body)
+
+    def test_warning_uses_current_period_counts(self):
+        """历史命中率很高时，本周期 0/30 仍应准确告警。"""
+
+        async def body(c):
+            c.get_stats = AsyncMock(side_effect=[
+                self._stats(1000, 900),
+                self._stats(1030, 900),
+            ])
+            with patch.object(cache_mod, "logger") as fake_logger:
+                await c._monitor_once()
+                await c._monitor_once()
+
+            self.assertEqual(fake_logger.warning.call_count, 1)
+            message = str(fake_logger.warning.call_args.args[0])
+            self.assertIn("0/30", message)
+            self.assertNotIn("900/1030", message)
+
+        self._with_cache(body)
+
+    def test_healthy_period_does_not_warn_for_low_lifetime_rate(self):
+        """本周期已恢复 100% 时，不能被仍低于 30% 的累计值误报。"""
+
+        async def body(c):
+            c.get_stats = AsyncMock(side_effect=[
+                self._stats(1000, 100),
+                self._stats(1100, 200),
+            ])
+            with patch.object(cache_mod, "logger") as fake_logger:
+                await c._monitor_once()
+                fake_logger.reset_mock()
+                await c._monitor_once()
+
+            self.assertEqual(fake_logger.warning.call_count, 0)
+            self.assertEqual(fake_logger.debug.call_count, 1)
+            self.assertIn("100/100", str(fake_logger.debug.call_args.args[0]))
+
+        self._with_cache(body)
+
+    def test_small_current_period_sample_does_not_warn(self):
+        async def body(c):
+            c.get_stats = AsyncMock(return_value=self._stats(19, 0))
+            with patch.object(cache_mod, "logger") as fake_logger:
+                await c._monitor_once()
+
+            self.assertEqual(fake_logger.warning.call_count, 0)
+            self.assertEqual(fake_logger.debug.call_count, 1)
 
         self._with_cache(body)
 

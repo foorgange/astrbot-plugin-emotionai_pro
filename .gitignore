@@ -1,12 +1,9 @@
 __pycache__/
 *.pyc
 .venv/
-.workbuddy-ai/
-_emotionai_verify/
-_welcome_verify/
-_bay_deploy/
+.ruff_cache/
 
-# 本地运行数据 / 个人配置 / 密钥 / 部署临时文件，禁止提交
+# 本地运行数据 / 个人配置 / 密钥，禁止提交
 data/
 plugin_data/
 config/
@@ -25,6 +22,4 @@ config.json
 *.local.json
 *.bak
 *.bak_*
-HANDOFF.md
-_deploy_tmp/
 tmp*/

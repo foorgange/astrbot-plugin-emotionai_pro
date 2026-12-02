@@ -11,6 +11,7 @@ import hashlib
 from astrbot.api import logger
 
 from .models import EnhancedEmotionalState, clamp_intimacy_for_favor
+from .stage_names import STAGE_KEYS, get_stage_name, stage_key_from_name
 from .constants import PathConstants
 
 class AtomicJSONStorage:
@@ -151,7 +152,39 @@ class UserStateRepository:
                 self._user_data = await self.user_storage.load()
                 self._memory_data = await self.memory_storage.load()
                 self._loaded = True
-    
+                await self._migrate_stage_keys()
+
+    async def _migrate_stage_keys(self):
+        """一次性给旧存档补写阶段 key（v4.3.0）
+
+        旧存档只有显示名，每次解析都得靠「当前生效名」归一化：遇到历史
+        自定义名（如用户上一轮配的「乐乐」）无法识别，只能按 favor 重定
+        阶段并逐条告警；而启动预热会把全部存档重复解析 6 次，这些同步
+        日志写入曾把事件循环卡住 30 秒。
+
+        补上 `relationship_stage_key` 之后，解析不再需要归一化，告警也不
+        会再刷。只在首次加载时真正写盘一次；全部存档都有 key 后是空转。
+        """
+        migrated = 0
+        for user_key, raw in self._user_data.items():
+            if not isinstance(raw, dict):
+                continue
+            if raw.get('relationship_stage_key') in STAGE_KEYS:
+                continue
+            try:
+                state = EnhancedEmotionalState.from_dict(raw)
+            except (TypeError, KeyError, ValueError, AttributeError) as e:
+                logger.error(f"用户 {user_key} 阶段键迁移失败，跳过: {e}")
+                continue
+            self._user_data[user_key] = state.to_dict()
+            migrated += 1
+
+        if migrated:
+            await self.user_storage.save(self._user_data)
+            logger.info(
+                f"阶段键迁移完成: {migrated}/{len(self._user_data)} 条存档已补写"
+            )
+
     async def get_user_state(self, user_key: str) -> Optional[EnhancedEmotionalState]:
         """获取用户状态"""
         await self.load_all_data()
@@ -232,6 +265,19 @@ class UserStateRepository:
                         continue
                     merged[field] = raw[field]
                     salvaged.append(field)
+
+                # v4.3.0：阶段显示名与 key 必须成对重建。只把显示名搬回来
+                # 会留下默认状态里的 INITIAL key，下次加载按 key 还原就把修复
+                # 结果又盖回去了（关系阶段被静默打回初识期）。若原 key 合法，
+                # 即使显示名已损坏也优先保留 key，避免修复导致阶段回退。
+                original_stage_key = raw.get('relationship_stage_key')
+                if isinstance(original_stage_key, str) and original_stage_key in STAGE_KEYS:
+                    merged['relationship_stage_key'] = original_stage_key
+                    merged['relationship_stage'] = get_stage_name(original_stage_key)
+                else:
+                    merged['relationship_stage_key'] = stage_key_from_name(
+                        merged.get('relationship_stage', '')
+                    )
 
                 # from_dict 对这两个字段是「非法即忽略」而不是抛错，
                 # 上面的循环会把脏值也搬进 merged；这里再拦一道，
@@ -399,7 +445,7 @@ class BackupManager:
             'backup_time': datetime.now().isoformat(),
             'file_count': file_count,
             'data_dir': str(self.data_dir),
-            'plugin_version': '4.2.9'
+            'plugin_version': '4.3.0'
         }
         
         metadata_path = backup_path / 'backup_metadata.json'

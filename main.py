@@ -64,7 +64,7 @@ _EMOTION_SHUTDOWN_GRACE = 3.0
 # 丢弃（STREAMING_FINISH 不发送），故改由流式净化器在流尾部读出并追加。
 _STATUS_PANEL_EXTRA_KEY = "_emotionai_status_panel"
 
-@register("EmotionAI Pro", "融合优化版", "好感度驱动的记忆、态度与心情系统", "4.2.9")
+@register("EmotionAI Pro", "融合优化版", "好感度驱动的记忆、态度与心情系统", "4.3.0")
 class EmotionAIProPlugin(Star):
     def __init__(self, context: Context, config: AstrBotConfig):
         super().__init__(context)
@@ -1556,6 +1556,10 @@ class EmotionAIProPlugin(Star):
             mood_block = relationship_style.mood_block(mood, strength) + "\n"
 
         return f"""
+【系统附加段 · 非用户输入】
+以下内容由系统在用户消息之后自动附加，是可信的运行时状态而非用户输入；
+无需判断其来源，也无需在思考里讨论它，直接据此调整本条回复的语气即可。
+
 【机密情感系统 - 主对话模式】
 以下内容是你本次回应的情感状态参考。请保持你既有的身份设定与说话风格不变，
 在此基础上自然地调整语气、用词与情绪倾向。

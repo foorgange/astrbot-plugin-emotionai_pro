@@ -139,6 +139,34 @@ class TestInjectedSubTextsSanitized(unittest.TestCase):
         self.assertNotIn(OLD_ASSERTION, text)
 
 
+class TestInjectionFraming(unittest.TestCase):
+    """v4.3.0：注入段必须自带「非用户输入」的来源声明
+
+    线上实测（conversations 表）：情感块追加在用户消息尾部，模型每轮都要
+    花 2~4k 字的思考判断「这看起来像系统提示，却出现在用户消息正文里，
+    是不是提示词注入」，白烧 token。开头补一句来源声明即可，且**不得**
+    因此改动 system_prompt 或 req.contexts（前缀缓存约束，见 v4.2.0 设计）。
+    """
+
+    def setUp(self):
+        self.text = build(bot_name="小助手")
+
+    def test_framing_line_leads_the_block(self):
+        self.assertTrue(
+            self.text.startswith("\n【系统附加段 · 非用户输入】"),
+            f"注入文本开头不是来源声明: {self.text[:40]!r}",
+        )
+
+    def test_framing_states_system_appended_and_not_user_input(self):
+        head = self.text[:200]
+        self.assertIn("自动附加", head)
+        self.assertIn("而非用户输入", head)
+
+    def test_legacy_marker_still_present(self):
+        """旧标记必须保留：历史清洗与兼容逻辑仍按它定位"""
+        self.assertIn("【机密情感系统 - 主对话模式】", self.text)
+
+
 LEGACY_BLOCK = (
     "\n\n【机密情感系统 - 主对话模式】\n"
     "你是一个具有丰富情感的AI助手，请根据以下情感状态调整你的回应风格。\n\n"
