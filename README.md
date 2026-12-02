@@ -1,4 +1,4 @@
-# 🧠 EmotionAI Pro · v4.3.0
+# EmotionAI Pro · v4.3.0
 
 <p align="center">让 AI 角色拥有会成长的好感度、长期记忆与实时心情</p>
 
@@ -13,7 +13,9 @@
     <img src="https://img.shields.io/badge/Plugin-EmotionAI_Pro-blueviolet?style=for-the-badge" alt="EmotionAI Pro Plugin">
   </a>
   <img src="https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge" alt="Python 3.12+">
-  <img src="https://img.shields.io/badge/License-未声明-lightgrey?style=for-the-badge" alt="License: 未声明">
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License: MIT">
+  </a>
 </p>
 
 <p align="center">
@@ -153,7 +155,7 @@ data/plugin_data/astrbot_plugin_emotionai_pro/emotionai_pro/
 ## 更新日志
 
 <details>
-<summary>📦 展开完整更新日志</summary>
+<summary>展开完整更新日志</summary>
 
 | 版本 | 主要变化 |
 |---|---|
