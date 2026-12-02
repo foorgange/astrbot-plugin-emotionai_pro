@@ -1,10 +1,10 @@
-# EmotionAI Pro · v4.3.0
+# EmotionAI Pro · v4.3.1
 
 <p align="center">让 AI 角色拥有会成长的好感度、长期记忆与实时心情</p>
 
 <p align="center">
   <a href="https://github.com/foorgange/astrbot-plugin-emotionai_pro/releases">
-    <img src="https://img.shields.io/badge/Latest_Version-v4.3.0-blue?style=for-the-badge&color=76bad9" alt="Latest Version">
+    <img src="https://img.shields.io/badge/Latest_Version-v4.3.1-blue?style=for-the-badge&color=76bad9" alt="Latest Version">
   </a>
   <a href="https://github.com/AstrBotDevs/AstrBot">
     <img src="https://img.shields.io/badge/AstrBot-Plugin-ff69b4?style=for-the-badge" alt="AstrBot">
@@ -49,7 +49,7 @@
 
 | 项目 | 要求 |
 |---|---|
-| AstrBot | 4.x（开发验证：4.26.8 / 4.28.0） |
+| AstrBot | 4.x（开发验证：4.26.8 / 4.28.0 / 4.30.0） |
 | Python | 3.12 及以上 |
 | 必需依赖 | `pydantic>=2.0.0`、`aiofiles>=23.0.0` |
 | 可选依赖 | `xxhash`（缺失时自动降级） |
@@ -159,6 +159,7 @@ data/plugin_data/astrbot_plugin_emotionai_pro/emotionai_pro/
 
 | 版本 | 主要变化 |
 |---|---|
+| v4.3.1 | 兼容 AstrBot 4.30：适配人格解析与新消息 API；修复请求期历史过滤污染会话记录 |
 | v4.3.0 | 阶段 key 持久化与旧档迁移；损坏修复保留有效阶段；缓存监控按周期增量统计；优化注入来源说明 |
 | v4.2.9 | 命令输出与状态面板统一使用 markdown 硬换行，兼容会吞换行的渲染器 |
 | v4.2.8 | `查看好感` 兼容「命令+QQ号」连写 |

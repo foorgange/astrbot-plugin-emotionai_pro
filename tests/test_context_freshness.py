@@ -285,6 +285,52 @@ class TestRestoreAfterDone(unittest.TestCase):
         ], "旧历史必须插在本回合新消息之前，保持原始顺序")
         self.assertIsNone(event.get_extra(self.KEY), "快照一次性，用完即清")
 
+    def test_restore_uses_load_messages_on_astrbot_430(self):
+        """4.30 移除 checkpoint API 后，必须改用 load_messages 还原历史。"""
+        import types
+        from unittest.mock import patch
+        from astrbot.core.agent.message import Message
+
+        plugin = _make_plugin()
+        event = _make_event()
+        old_history = [
+            {"role": "user", "content": "三天前的话题"},
+            {"role": "assistant", "content": "当时的回复"},
+        ]
+        event.set_extra(self.KEY, old_history)
+        run_context = _make_run_context([
+            _Msg("system", "persona"),
+            _Msg("user", "今天的新消息"),
+            _Msg("assistant", "本回合回复"),
+        ])
+
+        fake_message_module = types.ModuleType("astrbot.core.agent.message")
+        calls = []
+
+        def load_messages(history):
+            calls.append(history)
+            return [Message.model_validate(item) for item in history]
+
+        fake_message_module.load_messages = load_messages
+        with patch.dict(
+            sys.modules,
+            {"astrbot.core.agent.message": fake_message_module},
+        ):
+            _restore(plugin, event, run_context)
+
+        self.assertEqual(calls, [old_history])
+        self.assertEqual(
+            [(m.role, m.content) for m in run_context.messages],
+            [
+                ("system", "persona"),
+                ("user", "三天前的话题"),
+                ("assistant", "当时的回复"),
+                ("user", "今天的新消息"),
+                ("assistant", "本回合回复"),
+            ],
+        )
+        self.assertIsNone(event.get_extra(self.KEY))
+
     def test_restore_without_system_message(self):
         plugin = _make_plugin()
         event = _make_event()

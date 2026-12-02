@@ -285,16 +285,29 @@ def _make_req(contexts=None, image_urls=None):
     )
 
 
-def _run_filter(plugin, req):
+class _Event:
+    def __init__(self):
+        self.extras = {}
+
+    def get_extra(self, key, default=None):
+        return self.extras.get(key, default)
+
+    def set_extra(self, key, value):
+        self.extras[key] = value
+
+
+def _run_filter(plugin, req, event=None):
     """把 main._filter_unsupported_images 绑到简易 plugin 对象上执行。"""
     method = EmotionAIProPlugin._filter_unsupported_images.__get__(plugin)
-    method(None, req)
+    method(event if event is not None else _Event(), req)
     return req
 
 
 class TestPluginFilterIntegration(unittest.TestCase):
     def _plugin(self, **cfg):
-        return types.SimpleNamespace(config=PluginConfig(**cfg))
+        plugin = EmotionAIProPlugin.__new__(EmotionAIProPlugin)
+        plugin.config = PluginConfig(**cfg)
+        return plugin
 
     def test_default_enabled_filters_contexts(self):
         plugin = self._plugin()
@@ -360,6 +373,35 @@ class TestPluginFilterIntegration(unittest.TestCase):
         _run_filter(plugin, req)
         self.assertEqual(snapshot[0]["content"][1]["type"], "image_url")
         self.assertEqual(req.contexts, [])
+
+    def test_history_image_filter_is_restored_before_save(self):
+        """4.30 会把 req.contexts 变更提交为历史，过滤后必须原位还原。"""
+        import asyncio
+        from astrbot.core.agent.message import Message
+
+        plugin = EmotionAIProPlugin.__new__(EmotionAIProPlugin)
+        plugin.config = PluginConfig()
+        event = _Event()
+        original = [{
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "看"},
+                _img_part("data:image/svg+xml;base64,PHN2Zz4="),
+            ],
+        }]
+        req = _make_req(contexts=[dict(original[0])])
+        _run_filter(plugin, req, event)
+        self.assertEqual(req.contexts[0]["content"][1]["type"], "text")
+
+        run_context = types.SimpleNamespace(messages=[
+            Message.model_validate(req.contexts[0]),
+            Message(role="assistant", content="本回合回复"),
+        ])
+        asyncio.run(plugin._restore_full_context(event, run_context, None))
+
+        self.assertEqual(run_context.messages[0].content[1]["type"], "image_url")
+        self.assertIsNone(event.get_extra(plugin._FRESHNESS_SNAPSHOT_KEY))
+        self.assertIsNone(event.get_extra(plugin._CONTEXT_REPLACE_KEY))
 
 
 if __name__ == "__main__":

@@ -154,6 +154,18 @@ class _AsyncPersonaResolver:
         return ("测试助手", self._persona, None, False)
 
 
+class _AstrBot430PersonaResolver:
+    """AstrBot 4.30 的窄签名与三元组返回桩。"""
+
+    def __init__(self):
+        self.calls = []
+        self.persona = {"name": "测试助手", "prompt": "# 测试助手 — 人设"}
+
+    async def resolve_selected_persona(self, *, umo, platform_name):
+        self.calls.append({"umo": umo, "platform_name": platform_name})
+        return ("测试助手", self.persona, False)
+
+
 class TestEnsureBotName(unittest.TestCase):
     async def _run_ensure(self, plugin, persona_name="测试助手", prompt="# 测试助手 — 人设", default_persona=False):
         from astrbot.api.event import AstrMessageEvent
@@ -214,7 +226,29 @@ class TestEnsureBotName(unittest.TestCase):
         self.assertEqual(plugin._resolved_bot_name, "测试助手",
                          "async 解析函数未被 await（解包 coroutine 会抛 TypeError 被吞掉）")
 
-    def test_real_signature_is_keyword_only_async(self):
+    def test_astrbot_430_persona_signature(self):
+        """4.30 只接受 umo/platform_name 且返回三元组，旧调用约定必须降级兼容。"""
+        import asyncio
+        from astrbot.api.event import AstrMessageEvent
+        from astrbot.api.provider import ProviderRequest
+
+        plugin = make_plugin()
+        resolver = _AstrBot430PersonaResolver()
+        plugin.context.get_config = MagicMock(return_value={"provider_settings": {}})
+        plugin.context.persona_manager = MagicMock()
+        plugin.context.persona_manager.resolve_selected_persona = resolver.resolve_selected_persona
+
+        async def go():
+            await plugin._ensure_bot_name(AstrMessageEvent(), ProviderRequest())
+
+        asyncio.run(go())
+
+        self.assertEqual(len(resolver.calls), 1)
+        self.assertEqual(set(resolver.calls[0]), {"umo", "platform_name"})
+        self.assertEqual(plugin._resolved_bot_name, "测试助手")
+        self.assertEqual(plugin.config.bot_name, "测试助手")
+
+    def test_legacy_signature_is_keyword_only_async(self):
         """守住「桩必须与真身同构」这条前提
 
         如果将来有人把 _AsyncPersonaResolver 改回同步、或改成位置参数，

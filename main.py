@@ -64,7 +64,7 @@ _EMOTION_SHUTDOWN_GRACE = 3.0
 # 丢弃（STREAMING_FINISH 不发送），故改由流式净化器在流尾部读出并追加。
 _STATUS_PANEL_EXTRA_KEY = "_emotionai_status_panel"
 
-@register("EmotionAI Pro", "融合优化版", "好感度驱动的记忆、态度与心情系统", "4.3.0")
+@register("EmotionAI Pro", "融合优化版", "好感度驱动的记忆、态度与心情系统", "4.3.1")
 class EmotionAIProPlugin(Star):
     def __init__(self, context: Context, config: AstrBotConfig):
         super().__init__(context)
@@ -547,22 +547,33 @@ class EmotionAIProPlugin(Star):
                 cfg_provider_settings = {}
 
             # ⚠️ AstrBot 的 resolve_selected_persona 是 async def，**必须 await**。
-            # 这里用 inspect.isawaitable 做兼容：async 版本会返回 coroutine 对象，
-            # 同步版本（若将来 AstrBot 改回同步）则直接返回 4 元组。
             # 历史教训：此处曾漏掉 await，于是解包 coroutine 抛
             # TypeError: cannot unpack non-iterable coroutine object，
             # 又被下面的 except 吞成一条 WARN —— 结果 v4.0.11~v4.0.14 期间
             # bot_name 自动提取**一直静默失效**，_sanitize_ai_text 退化为空操作，
             # 注入文本里的「AI」字样从未被替换（人设一致性修复形同未生效）。
-            resolved = self.context.persona_manager.resolve_selected_persona(
-                umo=event.unified_msg_origin,
-                conversation_persona_id=req.conversation.persona_id if req.conversation else None,
-                platform_name=event.get_platform_name(),
-                provider_settings=cfg_provider_settings,
-            )
+            # 4.30 起签名收窄为 (umo, platform_name)，返回值也从 4 元组变为
+            # 3 元组；旧版本保留 conversation_persona_id/provider_settings。
+            # 按运行时签名传参，避免升级后自动提取人设名被静默跳过。
+            resolver = self.context.persona_manager.resolve_selected_persona
+            resolver_params = inspect.signature(resolver).parameters
+            resolver_kwargs = {
+                "umo": event.unified_msg_origin,
+                "platform_name": event.get_platform_name(),
+            }
+            if "conversation_persona_id" in resolver_params:
+                resolver_kwargs["conversation_persona_id"] = (
+                    req.conversation.persona_id if req.conversation else None
+                )
+            if "provider_settings" in resolver_params:
+                resolver_kwargs["provider_settings"] = cfg_provider_settings
+            resolved = resolver(**resolver_kwargs)
             if inspect.isawaitable(resolved):
                 resolved = await resolved
-            persona_id, persona, force_id, _webchat = resolved
+            if len(resolved) == 4:
+                persona_id, persona, force_id, _webchat = resolved
+            else:
+                persona_id, persona, force_id = resolved
             if persona is None:
                 return
 
@@ -1191,6 +1202,8 @@ class EmotionAIProPlugin(Star):
 
     # 上下文保鲜快照在 event extras 里的键（一次性，还原后即清）
     _FRESHNESS_SNAPSHOT_KEY = "_emotionai_full_contexts"
+    # 历史内容原位过滤（图片格式/人设清洗）使用替换还原，而非插入还原
+    _CONTEXT_REPLACE_KEY = "_emotionai_context_replace"
 
     def _apply_context_freshness(self, event: AstrMessageEvent,
                                  req: ProviderRequest,
@@ -1293,6 +1306,11 @@ class EmotionAIProPlugin(Star):
             if contexts:
                 new_contexts, replaced = filter_unsupported_image_parts(contexts)
                 if replaced > 0:
+                    # req.contexts 同时是 provider 输入与 4.30 事件溯源的提交来源。
+                    # 先快照原文，on_agent_done 再原位换回，避免过滤结果落盘。
+                    if event.get_extra(self._FRESHNESS_SNAPSHOT_KEY) is None:
+                        event.set_extra(self._FRESHNESS_SNAPSHOT_KEY, list(contexts))
+                    event.set_extra(self._CONTEXT_REPLACE_KEY, True)
                     req.contexts = new_contexts
                     notes.append(f"历史上下文替换 {replaced} 处")
 
@@ -1369,23 +1387,32 @@ class EmotionAIProPlugin(Star):
         # v4.2.1：区分快照来源——保鲜是「清空后整体插回」，
         # 历史注入清洗是「消息条数不变、替换前缀」。
         sanitized_context = bool(event.get_extra(self._SANITIZED_CONTEXT_KEY))
+        replace_context = bool(event.get_extra(self._CONTEXT_REPLACE_KEY))
         event.set_extra(self._SANITIZED_CONTEXT_KEY, None)
+        event.set_extra(self._CONTEXT_REPLACE_KEY, None)
         try:
             messages = getattr(run_context, "messages", None)
             if messages is None:
                 return
             try:
-                from astrbot.core.agent.message import bind_checkpoint_messages
-                restored = bind_checkpoint_messages(full)
+                # AstrBot 4.30 起消息模型改为 load_messages/dump_messages，
+                # 移除了 bind_checkpoint_messages 与 is_checkpoint_message。
+                from astrbot.core.agent.message import load_messages
+                restored = load_messages(full)
             except ImportError:
-                # 老版本框架没有该工具：逐条还原，跳过 checkpoint 段
-                from astrbot.core.agent.message import Message, is_checkpoint_message
-                restored = [
-                    m for m in (
-                        Message.model_validate(item) for item in full
-                        if not is_checkpoint_message(item)
-                    )
-                ]
+                try:
+                    # 4.28/4.29：checkpoint 段绑定到前一条消息。
+                    from astrbot.core.agent.message import bind_checkpoint_messages
+                    restored = bind_checkpoint_messages(full)
+                except ImportError:
+                    # 更老版本：逐条还原并跳过 checkpoint 段。
+                    from astrbot.core.agent.message import Message, is_checkpoint_message
+                    restored = [
+                        m for m in (
+                            Message.model_validate(item) for item in full
+                            if not is_checkpoint_message(item)
+                        )
+                    ]
             if sanitized_context:
                 boundary = self._locate_sanitized_prefix(messages, restored)
                 if boundary is None:
@@ -1400,6 +1427,28 @@ class EmotionAIProPlugin(Star):
                 logger.debug(
                     f"历史注入清洗: 已把 {len(restored)} 条历史消息还原为原文"
                     f"（本轮请求对模型隐藏了旧 AI 身份断言）"
+                )
+            elif replace_context:
+                # 图片格式等原位过滤：消息条数不变，按角色序列定位历史前缀后替换。
+                boundary = len(messages)
+                for i, msg in enumerate(messages):
+                    if getattr(msg, "role", None) != "system":
+                        boundary = i
+                        break
+                end = boundary + len(restored)
+                expected_roles = [getattr(m, "role", None) for m in restored]
+                actual_roles = [
+                    getattr(m, "role", None) for m in messages[boundary:end]
+                ]
+                if end > len(messages) or actual_roles != expected_roles:
+                    logger.warning(
+                        "历史上下文过滤还原校验失败，保留本轮过滤结果"
+                        "（未重复插入消息）"
+                    )
+                    return
+                messages[boundary:end] = restored
+                logger.info(
+                    f"历史上下文过滤: 已把 {len(restored)} 条历史消息还原为原文"
                 )
             else:
                 boundary = len(messages)
