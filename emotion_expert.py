@@ -620,7 +620,14 @@ class EmotionAnalysisExpert:
             # 尝试同步方法
             elif hasattr(provider, 'text_chat') and not asyncio.iscoroutinefunction(provider.text_chat):
                 logger.info(f"调用同步方法 {provider_name}.text_chat()")
-                result = provider.text_chat(prompt, model=self._target_model())
+                result = await asyncio.wait_for(
+                    asyncio.to_thread(
+                        provider.text_chat,
+                        prompt,
+                        model=self._target_model(),
+                    ),
+                    timeout=timeout
+                )
                 text = self._extract_response_text(result)
                 if text and len(text) > 10:
                     return text

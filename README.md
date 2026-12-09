@@ -1,10 +1,10 @@
-# EmotionAI Pro · v4.3.1
+# EmotionAI Pro · v4.3.2
 
 <p align="center">面向 AstrBot 的情感与关系插件，让角色态度随相处自然变化</p>
 
 <p align="center">
   <a href="https://github.com/foorgange/astrbot-plugin-emotionai_pro/releases">
-    <img src="https://img.shields.io/badge/Latest_Version-v4.3.1-blue?style=for-the-badge&color=76bad9" alt="Latest Version: v4.3.1">
+    <img src="https://img.shields.io/badge/Latest_Version-v4.3.2-blue?style=for-the-badge&color=76bad9" alt="Latest Version: v4.3.2">
   </a>
   <a href="https://github.com/AstrBotDevs/AstrBot">
     <img src="https://img.shields.io/badge/AstrBot-Plugin-ff69b4?style=for-the-badge" alt="AstrBot Plugin">
@@ -185,6 +185,7 @@ data/plugin_data/astrbot_plugin_emotionai_pro/emotionai_pro/
 
 | 版本 | 主要变化 |
 |---|---|
+| v4.3.2 | 同步情感分析 provider 改到工作线程执行，避免阻塞事件循环，并保留调用超时 |
 | v4.3.1 | 兼容 AstrBot 4.30：适配人格解析与新消息 API；修复请求期历史过滤污染会话记录 |
 | v4.3.0 | 阶段 key 持久化与旧档迁移；损坏修复保留有效阶段；缓存监控按周期增量统计；优化注入来源说明 |
 | v4.2.9 | 命令输出与状态面板统一使用 markdown 硬换行，兼容会吞换行的渲染器 |
