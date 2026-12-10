@@ -3,6 +3,10 @@
 <p align="center">面向 AstrBot 的情感与关系插件，让角色态度随相处自然变化</p>
 
 <p align="center">
+  <a href="README.en.md">English</a> | <a href="README.md">简体中文</a>
+</p>
+
+<p align="center">
   <a href="https://github.com/foorgange/astrbot-plugin-emotionai_pro/releases">
     <img src="https://img.shields.io/badge/Latest_Version-v4.3.2-blue?style=for-the-badge&color=76bad9" alt="Latest Version: v4.3.2">
   </a>
