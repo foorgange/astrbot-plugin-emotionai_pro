@@ -1,4 +1,4 @@
-# EmotionAI Pro · v4.3.2
+# EmotionAI Pro · v4.3.3
 
 <p align="center">面向 AstrBot 的情感与关系插件，让角色态度随相处自然变化</p>
 
@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/foorgange/astrbot-plugin-emotionai_pro/releases">
-    <img src="https://img.shields.io/badge/Latest_Version-v4.3.2-blue?style=for-the-badge&color=76bad9" alt="Latest Version: v4.3.2">
+    <img src="https://img.shields.io/badge/Latest_Version-v4.3.3-blue?style=for-the-badge&color=76bad9" alt="Latest Version: v4.3.3">
   </a>
   <a href="https://github.com/AstrBotDevs/AstrBot">
     <img src="https://img.shields.io/badge/AstrBot-Plugin-ff69b4?style=for-the-badge" alt="AstrBot Plugin">
@@ -184,42 +184,7 @@ data/plugin_data/astrbot_plugin_emotionai_pro/emotionai_pro/
 
 ## 更新日志
 
-<details>
-<summary>展开完整更新日志</summary>
-
-| 版本 | 主要变化 |
-|---|---|
-| v4.3.2 | 同步情感分析 provider 改到工作线程执行，避免阻塞事件循环，并保留调用超时 |
-| v4.3.1 | 兼容 AstrBot 4.30：适配人格解析与新消息 API；修复请求期历史过滤污染会话记录 |
-| v4.3.0 | 阶段 key 持久化与旧档迁移；损坏修复保留有效阶段；缓存监控按周期增量统计；优化注入来源说明 |
-| v4.2.9 | 命令输出与状态面板统一使用 markdown 硬换行，兼容会吞换行的渲染器 |
-| v4.2.8 | `查看好感` 兼容「命令+QQ号」连写 |
-| v4.2.7 | QQ 输出排版加固：移除分隔线、拆短长行、兼容换行渲染 |
-| v4.2.6 | 状态面板新增原始数值行，统一过渡期冻结口径 |
-| v4.2.5 | 清理未接线模块与依赖，功能行为不变 |
-| v4.2.4 | 情感分析严格按首选模型与配置的退避链执行 |
-| v4.2.3 | 辅助 LLM 新增有序退避链配置 |
-| v4.2.2 | 辅助 LLM 改为从已配置模型下拉选择 |
-| v4.2.1 | 每轮清洗历史中的「AI 助手」身份断言，不改写聊天记录 |
-| v4.2.0 | 好感度驱动长期记忆、关系基线硬约束与心情一致召回 |
-| v4.1.15 | 关系 / 态度描述去同质化，增加五档兜底文案 |
-| v4.1.11 ~ v4.1.14 | 情感分析链稳定性：429 快速失败、断路器自愈、流式面板修复 |
-| v4.1.4 ~ v4.1.10 | 心情系统、图片格式守卫、性能与专家参数接线 |
-| v4.1.0 ~ v4.1.3 | 会话边界保鲜、老用户阶段恢复、负好感锁定亲密度 |
-| v4.0.20 ~ v4.0.23 | 亲密度门槛、分阶段配置、阶段名与变化幅度可自定义 |
-| v4.0.19 | 修复配置上限、存档损坏、数据修复与过渡状态落盘问题 |
-| v4.0.18 | 配置校验改为逐字段回退，避免单个坏字段导致整份配置失效 |
-| v4.0.17 | 日志规范统一，移除内置 `logging` 与 `print()` |
-| v4.0.15 | 缓存哈希两级兜底；修复 `bot_name` 自动提取漏 `await` |
-| v4.0.14 | 情感分析接通有序退避链与 45 秒总预算 |
-| v4.0.13 | 修复 `查看好感` 首行用户标识重复 |
-| v4.0.12 | 情感分析转入后台，回复收尾钩子降到毫秒级 |
-| v4.0.11 | 修复注入内容与「不是 AI」人设冲突 |
-| v4.0.10 | 修复 xxhash 编码与情感分析模型选择问题 |
-| v4.0.9 | 主导情感判定、心情信号提取与缓存清理优化 |
-| v4.0.8 及更早 | 心情实时演进、共同心情、缓存与好感更新修复 |
-
-</details>
+> **[查看更新日志 →](CHANGELOG.md)**
 
 ## 致谢
 

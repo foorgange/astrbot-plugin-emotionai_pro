@@ -1,4 +1,4 @@
-# EmotionAI Pro · v4.3.2
+# EmotionAI Pro · v4.3.3
 
 <p align="center">An emotion and relationship plugin for AstrBot that lets a character's attitude evolve naturally over time</p>
 
@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/foorgange/astrbot-plugin-emotionai_pro/releases">
-    <img src="https://img.shields.io/badge/Latest_Version-v4.3.2-blue?style=for-the-badge&color=76bad9" alt="Latest Version: v4.3.2">
+    <img src="https://img.shields.io/badge/Latest_Version-v4.3.3-blue?style=for-the-badge&color=76bad9" alt="Latest Version: v4.3.3">
   </a>
   <a href="https://github.com/AstrBotDevs/AstrBot">
     <img src="https://img.shields.io/badge/AstrBot-Plugin-ff69b4?style=for-the-badge" alt="AstrBot Plugin">
@@ -184,42 +184,7 @@ data/plugin_data/astrbot_plugin_emotionai_pro/emotionai_pro/
 
 ## Changelog
 
-<details>
-<summary>Expand the full changelog</summary>
-
-| Version | Main changes |
-|---|---|
-| v4.3.2 | Sentiment-analysis provider calls now run on a worker thread to avoid blocking the event loop, with call timeouts preserved |
-| v4.3.1 | Compatible with AstrBot 4.30: adapted persona parsing and the new message API; fixed request-time history filtering polluting session records |
-| v4.3.0 | Stage key persistence and migration of old profiles; corruption repair preserves valid stages; cache monitoring now counts incrementally per period; improved injection-source descriptions |
-| v4.2.9 | Command output and the status panel now use markdown hard line breaks, compatible with renderers that swallow line breaks |
-| v4.2.8 | `查看好感` supports the combined "command + QQ number" form |
-| v4.2.7 | Hardened QQ output layout: removed separators, split long lines, compatible with line-break rendering |
-| v4.2.6 | The status panel adds a raw-values line; unified freeze semantics during transitions |
-| v4.2.5 | Removed unwired modules and dependencies; behavior unchanged |
-| v4.2.4 | Sentiment analysis strictly follows the preferred model and the configured fallback chain |
-| v4.2.3 | Added ordered fallback-chain configuration for the auxiliary LLM |
-| v4.2.2 | The auxiliary LLM is now selected from a dropdown of configured models |
-| v4.2.1 | Each turn sanitizes "AI assistant" identity assertions from history without rewriting chat logs |
-| v4.2.0 | Affection-driven long-term memory, hard relationship-baseline constraints, and mood-congruent recall |
-| v4.1.15 | De-duplicated relationship/attitude descriptions; added five tiers of fallback copy |
-| v4.1.11 ~ v4.1.14 | Sentiment-analysis chain stability: fast-fail on 429, self-healing circuit breaker, streaming panel fixes |
-| v4.1.4 ~ v4.1.10 | Mood system, image-format guard, performance and expert-parameter wiring |
-| v4.1.0 ~ v4.1.3 | Session-boundary freshness, stage recovery for existing users, negative affection locking intimacy |
-| v4.0.20 ~ v4.0.23 | Intimacy thresholds, per-stage configuration, customizable stage names and change magnitudes |
-| v4.0.19 | Fixed configuration upper bounds, corrupted saves, data repair, and transition-state persistence |
-| v4.0.18 | Configuration validation now falls back field by field, so one bad field no longer invalidates the whole config |
-| v4.0.17 | Unified logging conventions; removed built-in `logging` and `print()` |
-| v4.0.15 | Two-level cache-hash fallback; fixed a missing `await` in automatic `bot_name` extraction |
-| v4.0.14 | Sentiment analysis connected to the ordered fallback chain with a 45-second total budget |
-| v4.0.13 | Fixed the duplicate user identifier on the first line of `查看好感` |
-| v4.0.12 | Sentiment analysis moved to the background; the reply finalization hook was reduced to millisecond level |
-| v4.0.11 | Fixed conflicts between injected content and the "not an AI" persona |
-| v4.0.10 | Fixed xxhash encoding and sentiment-analysis model selection |
-| v4.0.9 | Dominant-emotion detection, mood-signal extraction, and cache-cleanup optimizations |
-| v4.0.8 and earlier | Real-time mood evolution, shared mood, caching and affection-update fixes |
-
-</details>
+> **[View changelog →](CHANGELOG.md)**
 
 ## Acknowledgements
 

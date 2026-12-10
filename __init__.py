@@ -25,5 +25,5 @@ except ImportError:
 
 from .main import EmotionAIProPlugin
 
-__version__ = "4.3.2"
+__version__ = "4.3.3"
 __all__ = ['EmotionAIProPlugin', '__version__']
